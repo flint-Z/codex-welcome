@@ -27,7 +27,11 @@ pgrep -u "$(id -u)" -x mpv
 sleep 6
 if pgrep -u "$(id -u)" -x mpv; then exit 1; fi
 wait "$pid"
+start=$(date +%s)
 sh install.sh preview --mute
+elapsed=$(($(date +%s) - start))
+test "$elapsed" -ge 5
+test "$elapsed" -le 15
 sh install.sh uninstall
 test ! -e "$XDG_CONFIG_HOME/autostart/codex-welcome.desktop"
 test ! -e "$base"

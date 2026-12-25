@@ -43,7 +43,7 @@ def player(movie, mute=False):
     args = ["mpv","--no-config","--load-scripts=no","--no-terminal","--fullscreen","--ontop",
             "--no-border","--no-osc","--osd-level=0","--cursor-autohide=always",
             "--input-conf="+str(BASE/"input.conf"),"--keep-open=no","--loop-file=no",
-            "--volume=70","--title=Codex Welcome"]
+            "--audio-fallback-to-null=yes","--gpu-sw=yes","--volume=70","--title=Codex Welcome"]
     if mute:
         args.append("--mute=yes")
     return subprocess.Popen(args+["--",str(movie)],stdin=subprocess.DEVNULL)
