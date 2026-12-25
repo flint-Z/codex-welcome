@@ -5,8 +5,13 @@ export XDG_CONFIG_HOME="$RUNNER_TEMP/welcome config"
 base="$XDG_DATA_HOME/codex-welcome"
 sample="$RUNNER_TEMP/mock app"
 mkdir -p "$sample/resources"
-cp /bin/sleep "$sample/chatgpt"
-cp /bin/sleep "$sample/codex"
+# Build a standalone process. Some distros dispatch /bin/sleep via argv[0].
+cc -x c -o "$sample/chatgpt" - <<'EOF'
+#include <unistd.h>
+#include <stdlib.h>
+int main(int argc, char **argv) { return argc == 2 ? sleep(atoi(argv[1])) : 1; }
+EOF
+cp "$sample/chatgpt" "$sample/codex"
 sh install.sh
 trap 'sh install.sh uninstall' EXIT
 sh install.sh status | grep '^running'
