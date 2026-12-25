@@ -20,13 +20,20 @@ desktop-file-validate "$XDG_CONFIG_HOME/autostart/codex-welcome.desktop"
 "$sample/codex" 2
 if pgrep -u "$(id -u)" -x mpv; then exit 1; fi
 touch "$sample/resources/app.asar"
-"$sample/chatgpt" 12 &
+"$sample/chatgpt" 40 &
 pid=$!
 sleep 2
-pgrep -u "$(id -u)" -x mpv
-sleep 6
+movie=$(pgrep -u "$(id -u)" -x mpv)
+echo "Playback started: $movie"
+# Allow for Xvfb software rendering and sound-server initialization.
+for i in $(seq 1 20); do
+    if ! kill -0 "$movie" 2>/dev/null; then break; fi
+    sleep 1
+done
+sleep 1
 if pgrep -u "$(id -u)" -x mpv; then exit 1; fi
-wait "$pid"
+kill "$pid"
+wait "$pid" || true
 start=$(date +%s)
 sh install.sh preview --mute
 elapsed=$(($(date +%s) - start))

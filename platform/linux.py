@@ -46,6 +46,9 @@ def player(movie, mute=False):
             "--audio-fallback-to-null=yes","--gpu-sw=yes","--volume=70","--title=Codex Welcome"]
     if mute:
         args.append("--mute=yes")
+    if sys.argv[1:2] == ["preview"]:
+        args.remove("--no-terminal")
+        args.append("--msg-level=all=info,statusline=no")
     return subprocess.Popen(args+["--",str(movie)],stdin=subprocess.DEVNULL)
 
 def busy():
