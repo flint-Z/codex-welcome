@@ -1,6 +1,6 @@
 @echo off
 setlocal
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0plugins\first-cursor\Install.ps1" %*
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0plugins\first-cursor\Install.ps1" -Action Install
 set "result=%errorlevel%"
-if /I not "%~1"=="-NoShortcut" pause
+if /I not "%~1"=="--quiet" pause
 exit /b %result%

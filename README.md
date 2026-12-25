@@ -1,94 +1,75 @@
 # Codex Welcome · 是你呀
 
-> 如果给自己做一段开机动画，你会怎么做？
->
-> 你一来，我就亮了。
+**继续点原来的 Codex 图标。** 登录助手识别桌面应用启动，在原窗口上方播放 5.6 秒的本地动画。无需 API 密钥，也不会新建桌面启动图标。
 
-![《是你呀》竖屏原片的五个画面，从对话到苏醒、笑着迎上来和 Codex 落版](docs/preview.jpg)
+![对话开场、苏醒、认出你、笑着迎上来和 Codex 落版](docs/preview.jpg)
 
-给 Windows 版 Codex 做的非官方启动动画和本地重播插件。小云朵睡醒，认出你，笑着说「啊，是你呀！欢迎回来！」
-
-**[看竖屏对话版](plugins/first-cursor/skills/first-cursor/hello/Welcome-portrait.mp4)** · 1080 × 1920 · 60 fps · 10.6 秒，含 5 秒对话开场。
-
-**[看横屏启动片](plugins/first-cursor/skills/first-cursor/hello/Intro.mp4)** · 1920 × 1080 · 60 fps · 5.6 秒，桌面启动时播放。
-
-只看视频无需安装。GitHub 文件页如果没有播放按钮，点右上角的 **Download raw file** 下载。
+[看竖屏对话版 · 10.6 秒](plugins/first-cursor/skills/first-cursor/hello/Welcome-portrait.mp4) · [看横屏启动片 · 5.6 秒](plugins/first-cursor/skills/first-cursor/hello/Intro.mp4) · [三平台检查](https://github.com/flint-Z/codex-welcome/actions/workflows/verify.yml)
 
 ## 安装
 
-适用于 Windows x64。先安装 Codex 桌面应用。要在聊天里重播，还需要支持 `codex plugin` 的 Codex CLI。播放使用 Windows 自带的 .NET Framework 4.x、WPF 和 H.264 / AAC 解码器，无需 API 密钥。
+[下载 ZIP](https://github.com/flint-Z/codex-welcome/archive/refs/heads/main.zip) 并完整解压，或在终端中运行以下命令。
 
-1. 打开 PowerShell，选择一个能长期保留的目录，运行下面两行。也可以直接[下载 ZIP](https://github.com/flint-Z/codex-welcome/archive/refs/heads/main.zip)，完整解压。
-
-   ```powershell
-   git clone https://github.com/flint-Z/codex-welcome.git
-   cd codex-welcome
-   ```
-
-2. 双击根目录的 [Install.cmd](Install.cmd)，或在 PowerShell 运行 `.\Install.cmd`。脚本注册本地插件来源、启用插件并创建桌面快捷方式。
-3. 双击桌面的 **Codex · 是你呀**。动画播放时会同时打开 Codex，片尾淡出。原来的 Codex 图标仍直接进入客户端。日常使用请从新快捷方式启动。
-
-安装后请保留整个目录。启动器和本地插件都引用这里的文件。程序未经代码签名，可先检查[安装脚本](plugins/first-cursor/Install.ps1)和[播放器源码](plugins/first-cursor/skills/first-cursor/hello/Hello.cs)。
-
-## 怎么用
-
-| 想做什么 | 操作 |
-| --- | --- |
-| 看开机动画并打开 Codex | 双击桌面「Codex · 是你呀」 |
-| 跳过动画 | 单击、空格或 Esc |
-| 切换静音并记住偏好 | 播放时按 M |
-| 仅重播动画 | 在 Codex 新会话输入「播放 Codex 启动动画」 |
-| 只让这次预览静音 | 输入「静音重播是你呀」 |
-| 看带对话的竖屏原片 | 输入「播放是你呀的竖屏对话版」，由系统默认播放器打开 |
-
-### 只用桌面启动器
-
-无需插件或命令行工具。进入 [hello 文件夹](plugins/first-cursor/skills/first-cursor/hello)，为 `Hello.exe` 创建桌面快捷方式即可。也可以在仓库根目录运行下面任意一条命令。
-
-```powershell
-.\plugins\first-cursor\skills\first-cursor\hello\Hello.exe
-.\plugins\first-cursor\skills\first-cursor\hello\Hello.exe --preview
-.\plugins\first-cursor\skills\first-cursor\hello\Hello.exe --preview --mute
+```sh
+git clone https://github.com/flint-Z/codex-welcome.git
+cd codex-welcome
 ```
 
-三条命令依次用于正常启动、仅预览、仅静音预览。竖屏 MP4 的音量和暂停由系统播放器控制。
+| 系统 | 一次性安装 | 需要的环境 |
+| --- | --- | --- |
+| Windows x64 | 双击根目录的 **Install.cmd** | 微软商店包 OpenAI.Codex、.NET Framework 4.x、系统 H.264 和 AAC 解码器 |
+| macOS | 在仓库目录运行 `sh install.sh` | 桌面应用和 Xcode 命令行工具，缺少时运行 `xcode-select --install` |
+| Linux 桌面 | 在仓库目录运行 `sh install.sh` | Python 3.9+、mpv、支持 XDG 自动启动的桌面环境 |
 
-### 只装聊天插件
+macOS 和 Linux 共用一个安装命令，脚本通过 `uname` 自动选择平台。Ubuntu 或 Debian 可先执行 `sudo apt install python3 mpv`，Fedora 用 `sudo dnf install python3 mpv`，Arch 用 `sudo pacman -S python mpv`。请以当前桌面用户身份安装助手，不要给安装脚本加 sudo。
 
-在根目录运行 `.\Install.cmd -NoShortcut`。如果已经自动安装过，跳过本节。手动安装也可以在仓库根目录依次执行以下命令。
+如果 Codex 正在运行，先保存工作。**完全退出再从原图标打开**即可验证。安装时不会打断现有窗口。无需更改 Dock、任务栏、开始菜单或应用列表。升级旧版的用户可以移除之前自己创建的「Codex · 是你呀」快捷方式，保留系统原图标。
 
-```powershell
+## 播放规则
+
+这是非官方的外部动画。助手会随当前用户登录运行，检测到目标应用打开后，本地播放器会覆盖显示动画。应用和动画同时加载，原窗口有可能先出现一下。助手不修改 Codex 程序文件。新建对话、发送消息、切换标签或回到已有窗口不会触发开场。
+
+- **Windows** 按应用包身份和主窗口匹配。首次前台显示时在窗口所在显示器上播放。最小化再恢复不重播。关闭所有主窗口一秒以上再打开也会播放。
+- **macOS** 监听 Codex.app 或 ChatGPT.app 的系统激活通知。每个新进程首次激活播放一次。点红色关闭按钮可能让进程继续运行，使用 ⌘Q 完全退出。
+- **Linux** 每 450 毫秒检查当前用户的 Codex 或 ChatGPT 桌面进程，识别带 Electron 应用资源的安装包。进程启动即触发，包括没有前台窗口的启动。非标准打包、容器或进程名可能无法识别。Wayland 下全屏、置顶与焦点取决于合成器。
+- 适用于桌面应用。终端里的 Codex CLI、网页和浏览器标签不会触发。关闭到托盘时，程序可能仍在运行。
+
+**单击、空格或 Esc** 跳过。**M** 切换静音。Windows 和 macOS 保存静音偏好，Linux 仅当次生效。
+
+## 预览、检查和卸载
+
+| 操作 | Windows PowerShell | macOS / Linux |
+| --- | --- | --- |
+| 单独预览 | `.\plugins\first-cursor\Install.ps1 -Action Preview` | `sh install.sh preview` |
+| 查看助手状态 | `.\plugins\first-cursor\Install.ps1 -Action Status` | `sh install.sh status` |
+| 卸载助手和登录项 | 双击 **Uninstall.cmd** | `sh install.sh uninstall` |
+
+更新时在克隆目录运行 `git pull --ff-only`，再运行安装程序。安装助手不会退出 Codex，不需要修改系统级启动设置。请保留此目录供预览、更新和卸载。Windows 播放器未签名，遇到拦截请检查源码，支持运行 `.\Build.ps1` 自行编译。
+
+## 可选的 Codex 聊天插件
+
+自动开场仅需上面的平台安装步骤。想在聊天中重播，再在仓库根目录用支持插件的 Codex CLI 运行以下命令。已注册过来源时跳过第一行。
+
+```sh
 codex plugin marketplace add .
 codex plugin add first-cursor@codex-welcome
 codex plugin list --marketplace codex-welcome
 ```
 
-确认列表显示 `first-cursor@codex-welcome` 已安装且启用，再打开新会话。
+新会话中输入「播放 Codex 启动动画」「静音重播是你呀」或「播放是你呀的竖屏对话版」。对话版是预制的 1080 × 1920、60 fps 短片，由系统播放器打开。只安装聊天插件不会启用登录助手。
 
-## 常见问题
+移除聊天插件用 `codex plugin remove first-cursor@codex-welcome`。再用 `codex plugin marketplace remove codex-welcome` 移除本项目的来源。
 
-- **双击原图标没出现动画**。使用「Codex · 是你呀」快捷方式。插件提供聊天重播，启动器负责开场动画。项目不修改官方客户端。
-- **找不到 codex 命令**。先确认 `codex plugin --help` 可运行。也可以直接使用上面的桌面启动器。
-- **提示同名来源或快捷方式已存在**。安装程序会保留之前的入口。用 `codex plugin marketplace list` 查看来源路径，优先在原目录更新。只想保留原快捷方式时可加 `-NoShortcut`。
-- **Windows 拦截下载的脚本**。请先检查来源与代码，或使用 Git 克隆后按手动安装步骤操作。无需修改系统安全策略。
-- **画面停在第一帧**。先用系统播放器打开 `Intro.mp4` 检查解码。请将 `Hello.exe`、`Intro.mp4`、`Sleep.png` 和 `Welcome-portrait.mp4` 保留在同一目录。
-- **动画结束后客户端没有打开**。先用系统原图标确认客户端能正常启动。启动器调用 Windows 应用 ID `OpenAI.Codex_2p2nqsd0c76g0!App`。
+## 登录项和隐私
 
-## 更新、卸载与编译
+| 平台 | 安装目录 | 当前用户登录项 |
+| --- | --- | --- |
+| Windows | `%LOCALAPPDATA%\CodexWelcome` | 启动文件夹里的 `Codex Welcome.lnk` |
+| macOS | `~/Library/Application Support/CodexWelcome` | `~/Library/LaunchAgents/com.flintz.codex-welcome.plist` |
+| Linux | `$XDG_DATA_HOME/codex-welcome`，默认在 `~/.local/share` | `$XDG_CONFIG_HOME/autostart/codex-welcome.desktop`，默认在 `~/.config` |
 
-通过 Git 下载的用户可以在仓库目录运行 `git pull --ff-only`，然后重新运行 `Install.cmd`。
+检测和播放在本机完成。助手不读取对话、窗口标题、屏幕内容或摄像头，不上传使用记录，不处理 API 密钥。认出观众的情节是动画表演。登录项可以单独卸载。Windows 沿用旧版的静音偏好文件 `%LOCALAPPDATA%\FirstCursor\audio.txt`。
 
-卸载时先移除聊天插件和本项目的本地来源，再删除桌面「Codex · 是你呀」快捷方式。Codex 客户端不会被卸载。
+[Windows 检测逻辑](platform/Watch.cs) · [Windows 播放器](plugins/first-cursor/skills/first-cursor/hello/Hello.cs) · [macOS](platform/Mac.swift) · [Linux](platform/linux.py) · [自动化检查](.github/workflows/verify.yml)
 
-```powershell
-codex plugin remove first-cursor@codex-welcome
-codex plugin marketplace remove codex-welcome
-```
-
-需要自己编译播放器时，请在副本中运行 `.\Build.ps1`。脚本使用 Windows .NET Framework 的 C# 编译器重建 `Hello.exe`，保留原视频。
-
-## 隐私和素材
-
-两段视频均为本地预制动画。对话开场是演绎。播放器不访问摄像头、不读取聊天、不常驻后台。静音偏好保存在 `%LOCALAPPDATA%\FirstCursor\audio.txt`。安装和使用不需要配置语音或音乐服务。
-
-动画《是你呀》V5，插件 6.1.0。作者 [flint-Z](https://github.com/flint-Z)。配音来自豆包「团子」，配乐和输入声由 Sound 生成。Codex 名称和图标的相关权利归相应权利人。本项目为个人创作，与 OpenAI 无官方合作或赞助关系。
+动画《是你呀》V5，插件 7.0.0。作者 [flint-Z](https://github.com/flint-Z)。配音来自豆包「团子」，配乐和输入声由 Sound 生成。Codex 名称与图标的权利归相应权利人。本项目为个人创作，与 OpenAI 无官方合作或赞助关系。

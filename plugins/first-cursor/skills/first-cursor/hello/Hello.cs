@@ -10,24 +10,32 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-// Windows packaged application launcher. No process injection, keyboard hooks or background services.
-[ComImport,Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
-class ActivationManager {}
-[ComImport,Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-interface IActivationManager {
-    [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string app,[MarshalAs(UnmanagedType.LPWStr)] string args,uint flags,out uint pid);
-}
+// Standalone preview only. The original desktop app starts itself.
 sealed class Hello : Window {
-    const string AppId = "OpenAI.Codex_2p2nqsd0c76g0!App";
+    [StructLayout(LayoutKind.Sequential)]
+    struct Bounds { public int x,y,right,bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct MonitorInfo { public int size; public Bounds screen, work; public uint flags; }
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window,uint flags);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+    static extern bool GetMonitorInfo(IntPtr monitor,ref MonitorInfo info);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int w,int h,uint flags);
+    void UseMonitor(IntPtr target){
+        var info=new MonitorInfo();
+        info.size=Marshal.SizeOf(typeof(MonitorInfo));
+        if(!GetMonitorInfo(MonitorFromWindow(target,2),ref info))return;
+        var r=info.screen;
+        SetWindowPos(new System.Windows.Interop.WindowInteropHelper(this).Handle,IntPtr.Zero,
+                     r.x,r.y,r.right-r.x,r.bottom-r.y,0x0014);
+    }
     readonly string home=AppDomain.CurrentDomain.BaseDirectory;
     readonly string prefs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FirstCursor","audio.txt");
     readonly Stopwatch elapsed=Stopwatch.StartNew();
     readonly DispatcherTimer timer=new DispatcherTimer(){ Interval=TimeSpan.FromMilliseconds(16) };
     readonly MediaElement player=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform};
-    readonly bool test,launch,mute,skipTest;
+    readonly bool test,mute,skipTest;
     readonly string log;
-    bool done,opened,entering,fading;
-    volatile bool handoff;
+    bool done,opened,fading;
     readonly object gate=new object();
     readonly Image seed=new Image{Stretch=Stretch.Uniform,IsHitTestVisible=false};
     void Still(){
@@ -62,18 +70,6 @@ sealed class Hello : Window {
         TraceLine("preview "+captures+" peak="+peak+" bright="+n+" opacity="+Opacity.ToString("F2"));
         captures++;
     }
-    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
-    bool returned;
-    void KeepControls(){
-        if(test||!launch||returned||IsActive||!handoff)return;
-        uint pid;GetWindowThreadProcessId(GetForegroundWindow(),out pid);
-        try{
-            using(var proc=Process.GetProcessById((int)pid)){
-                if(proc.ProcessName=="ChatGPT"){returned=Activate();}
-            }
-        }catch(ArgumentException){} catch(InvalidOperationException){} catch(System.ComponentModel.Win32Exception){}
-    }
     double last;
     int result;
     static bool Has(string[] args,string flag){ return Array.IndexOf(args,flag)>=0; }
@@ -92,7 +88,10 @@ sealed class Hello : Window {
     public Hello(string[] args) {
         test=Has(args,"--test");
         log=Path.Combine(Path.GetTempPath(),"FirstCursor-"+Process.GetCurrentProcess().Id+".log");
-        launch=!Has(args,"--preview")&&(!test||Has(args,"--activate"));
+        int arg=Array.IndexOf(args,"--window");
+        long target;
+        if(!test && arg>=0 && arg+1<args.Length && long.TryParse(args[arg+1],out target))
+            SourceInitialized+=delegate { UseMonitor(new IntPtr(target)); };
         skipTest=test&&Has(args,"--skip");
         mute=Has(args,"--mute")||test||ReadMuted();
         Title="Codex · 是你呀";
@@ -116,12 +115,11 @@ sealed class Hello : Window {
         };
         player.MediaEnded+=delegate{Finish("ended",0);};
         player.MediaFailed+=delegate(object s,ExceptionRoutedEventArgs e){ Finish("failed "+e.ErrorException.Message,2); };
-        Closing+=delegate{if(!done){done=true;timer.Stop();player.Close();ActivateHost();}};
+        Closing+=delegate{if(!done){done=true;timer.Stop();player.Close();}};
         timer.Tick+=delegate{
             double at=player.Position.TotalSeconds;
-            if(!test && at<5.00)KeepControls();
             if(at>.042)seed.Visibility=Visibility.Collapsed;
-            if(at>=5.23&&(!launch||handoff))Fade(at);
+            if(at>=5.23)Fade(at);
             if(test && captures<6 && at>new double[]{.28,1.62,2.48,3.78,4.95,5.41}[captures])Sample();
             if(at-last>.5){TraceLine("playing "+at.ToString("F3"));last=at;}
             if(skipTest&&at>.39){SetMuted(true);Finish("skip",0);return;}
@@ -134,40 +132,14 @@ sealed class Hello : Window {
             try{
                 try{Still();}catch(Exception){seed.Visibility=Visibility.Collapsed;}
                 timer.Start();player.Source=new Uri(file);player.Play();
-                ActivateHost();
             }
             catch(Exception e){Finish("error "+e.Message,2);}
         };
     }
-    void ActivateHost(){
-        if(!launch||entering)return;
-        entering=true;
-        // Only Windows' packaged activation runs on the STA. No app injection or network.
-        Thread worker=new Thread(LaunchPackage);
-        worker.SetApartmentState(ApartmentState.STA);
-        worker.Start();
-    }
-    void LaunchPackage(){
-        TraceLine("activation requested");
-        try{
-            uint pid;
-            IActivationManager a=(IActivationManager)new ActivationManager();
-            int hr=a.ActivateApplication(AppId,null,0,out pid);
-            TraceLine("activation "+hr+" pid="+pid);
-            if(hr>=0){
-                handoff=true;
-                return;
-            }
-        }catch(Exception e){TraceLine(e.Message);}
-        try{
-            Process.Start(new ProcessStartInfo("explorer.exe",@"shell:AppsFolder\"+AppId){UseShellExecute=true});
-            handoff=true;TraceLine("shell fallback");
-        }catch{result=5;}
-    }
     void Finish(string why,int code){
         if(done)return;done=true;timer.Stop();
-        TraceLine(why+" opacity="+Opacity.ToString("F3"));if(result!=5)result=code;
-        ActivateHost();player.Close();Close();
+        TraceLine(why+" opacity="+Opacity.ToString("F3"));result=code;
+        player.Close();Close();
     }
     [STAThread]
     static int Main(string[] args){

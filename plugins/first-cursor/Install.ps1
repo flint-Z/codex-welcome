@@ -1,55 +1,78 @@
 ﻿#Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$NoShortcut)
-$ErrorActionPreference = 'Stop'
-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$runtime = Join-Path $PSScriptRoot 'skills/first-cursor/hello'
-$exe = Join-Path $runtime 'Hello.exe'
-$version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'plugin.json') -Encoding UTF8 -Raw | ConvertFrom-Json).version
-$id = 'first-cursor@codex-welcome'
-$cli = (Get-Command codex.exe,codex.cmd,codex -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-if (-not $cli) { throw '未找到 Codex CLI。请确认可以运行 codex plugin --help。' }
-foreach ($file in 'Hello.exe','Intro.mp4','Sleep.png','Welcome-portrait.mp4') {
-    if (-not (Test-Path -LiteralPath (Join-Path $runtime $file) -PathType Leaf)) { throw "缺少文件 $file" }
+param([ValidateSet('Install','Uninstall','Status','Preview','Check')][string]$Action='Install')
+$ErrorActionPreference='Stop'
+if (-not [Environment]::Is64BitOperatingSystem) { throw '需要 Windows x64。' }
+$source = Join-Path $PSScriptRoot 'skills/first-cursor/hello'
+$folder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CodexWelcome'
+$dest = Join-Path $folder 'CodexWelcome.exe'
+$marker = Join-Path $folder 'owner.txt'
+$id = 'flint-Z/codex-welcome/v7'
+$startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Codex Welcome.lnk'
+$files = @('Intro.mp4','Sleep.png','Hello.exe','CodexWelcome.exe')
+function Invoke-WelcomeMonitor([string]$path,[string]$mode) {
+    $proc = Start-Process -FilePath $path -ArgumentList $mode -PassThru -Wait -WindowStyle Hidden
+    return $proc.ExitCode
 }
-if (-not $NoShortcut) {
-    $dest = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Codex · 是你呀.lnk'
-    $shell = New-Object -ComObject WScript.Shell
-    $shortcut = $shell.CreateShortcut($dest)
-    if ((Test-Path -LiteralPath $dest) -and ($shortcut.TargetPath -ne $exe -or $shortcut.Arguments)) {
-        throw "同名快捷方式已指向其他目标。已保留 $dest，可使用 -NoShortcut 跳过快捷方式。"
+if ($Action -eq 'Preview') {
+    Start-Process -FilePath (Join-Path $source 'Hello.exe') -ArgumentList '--preview'
+    return
+}
+if ($Action -eq 'Check') {
+    if ((Invoke-WelcomeMonitor (Join-Path $source 'CodexWelcome.exe') '--self-test') -ne 0) { throw '启动事件测试失败。' }
+    Write-Host '启动事件测试通过。'
+    return
+}
+if ($Action -eq 'Status') {
+    $running = (Test-Path -LiteralPath $dest) -and ((Invoke-WelcomeMonitor $dest '--status') -eq 0)
+    Write-Host "当前用户检测助手运行中  $running"
+    Write-Host "随登录启动  $(Test-Path -LiteralPath $startup)"
+    return
+}
+if ((Test-Path -LiteralPath $folder) -and
+    (-not (Test-Path -LiteralPath $marker) -or (Get-Content -LiteralPath $marker -Raw).Trim() -ne $id)) {
+    throw "保留已有目录，未写入 $folder"
+}
+$shell = New-Object -ComObject WScript.Shell
+if (Test-Path -LiteralPath $startup) {
+    $old = $shell.CreateShortcut($startup)
+    if ($old.TargetPath -ne $dest -or $old.Arguments -ne '--watch') { throw '已有其他同名登录项，未作修改。' }
+}
+if ($Action -eq 'Install') {
+    foreach ($name in $files) {
+        if (-not (Test-Path -LiteralPath (Join-Path $source $name) -PathType Leaf)) { throw "缺少文件 $name" }
     }
+    Write-Host '安装当前用户的登录助手。仅在 Codex 主窗口打开时播放动画，不创建桌面快捷方式。'
 }
-function Invoke-WelcomeCodexJson {
-    param([string[]] $CommandArgs)
-    $rows = & $cli @CommandArgs --json
-    if ($LASTEXITCODE -ne 0) { throw "命令失败 codex $CommandArgs" }
-    return ($rows -join [Environment]::NewLine | ConvertFrom-Json)
-}
-$beforeEncoding = [Console]::OutputEncoding
-try {
-    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-    $markets = (Invoke-WelcomeCodexJson @('plugin','marketplace','list')).marketplaces
-    $mine = $markets | Where-Object { $_.name -eq 'codex-welcome' }
-    if ($mine) {
-        if ($mine.root -ne $root) { throw "已注册的 codex-welcome 位于 $($mine.root)。未替换该来源，请直接在原目录安装或使用独立预览。" }
-    } else {
-        $null = Invoke-WelcomeCodexJson @('plugin','marketplace','add',$root)
+if (Test-Path -LiteralPath $dest) {
+    $null = Invoke-WelcomeMonitor $dest '--stop'
+    for($i=0; $i -lt 40; $i++) {
+        $active=Get-Process -Name CodexWelcome -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $dest }
+        if (-not $active) { break }
+        Start-Sleep -Milliseconds 100
     }
-    $install = Invoke-WelcomeCodexJson @('plugin','add',$id)
-    $installed = (Invoke-WelcomeCodexJson @('plugin','list','--marketplace','codex-welcome')).installed
-    if (-not ($installed | Where-Object { $_.pluginId -eq $id -and $_.enabled -and $_.version -eq $version })) { throw '安装后未发现已启用的目标版本。' }
-} finally { [Console]::OutputEncoding = $beforeEncoding }
-if (-not $NoShortcut) {
-    $shortcut.TargetPath = $exe
-    $shortcut.Arguments = ''
-    $shortcut.WorkingDirectory = $runtime
-    $shortcut.WindowStyle = 1
-    $shortcut.Description = '播放《是你呀》，同时打开 Codex。Esc 跳过，M 静音。'
-    $shortcut.IconLocation = "$exe,0"
-    $shortcut.Save()
-    if ($shell.CreateShortcut($dest).TargetPath -ne $exe) { throw '快捷方式校验失败。' }
-    Write-Host "桌面入口  $dest"
+    if ($active) { throw '上次运行尚未退出，请稍后重试。' }
 }
-Write-Host "已启用 $id  $version"
-Write-Host '在新会话中输入「静音重播是你呀」或「播放是你呀的竖屏对话版」。'
+if ($Action -eq 'Uninstall') {
+    if (Test-Path -LiteralPath $startup) { Remove-Item -LiteralPath $startup }
+    foreach($file in ($files+@('owner.txt'))) {
+        $path=Join-Path $folder $file
+        if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path }
+    }
+    if ((Test-Path -LiteralPath $folder) -and -not (Get-ChildItem -Force -LiteralPath $folder)) { Remove-Item -LiteralPath $folder }
+    Write-Host '已停止并移除本用户的启动动画助手及登录项。'
+    return
+}
+New-Item -ItemType Directory -Force -Path $folder | Out-Null
+Set-Content -LiteralPath $marker -Value $id -Encoding Ascii
+foreach ($name in $files) { Copy-Item -LiteralPath (Join-Path $source $name) -Destination (Join-Path $folder $name) -Force }
+$link = $shell.CreateShortcut($startup)
+$link.TargetPath=$dest
+$link.Arguments='--watch'
+$link.Description='Codex Welcome · 检测 Codex 主窗口首次出现并播放本地动画'
+$link.WorkingDirectory=$folder
+$link.Save()
+Start-Process -FilePath $dest -ArgumentList '--watch' -WindowStyle Hidden
+Start-Sleep -Milliseconds 600
+if ((Invoke-WelcomeMonitor $dest '--status') -ne 0) { throw '检测助手未能启动。' }
+Write-Host '已启用。下次打开原来的 Codex 图标即可。运行 Uninstall.cmd 可完整移除助手。'

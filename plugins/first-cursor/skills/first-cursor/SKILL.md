@@ -1,30 +1,16 @@
 ---
 name: first-cursor
-description: 当用户明确要在 Windows 上播放、预览或重播 Codex 开机动画《是你呀》、打开竖屏对话版，或询问本机启动器用法时使用。
+description: 播放或静音预览 Codex《是你呀》启动动画、打开竖屏对话原片，或说明如何让原图标触发动画。支持 Windows、macOS、Linux 桌面。
 ---
 
-# Codex 启动动画 · 是你呀
+# Codex Welcome
 
-只问用法时直接回答。所有路径均相对当前 SKILL.md 所在目录。将该目录的绝对路径赋给 PowerShell 变量 `$dir`。播放前确认目标文件存在，缺少文件时说明具体路径，不擅自换片。
+只问用法时直接回答。原图标自动播放由本机登录助手提供。仅安装聊天插件不会启用助手。Windows 双击仓库的 Install.cmd，macOS 或 Linux 在仓库根目录运行 sh install.sh。助手只处理桌面应用启动。不要改写用户图标或强退客户端。
 
-## 播放
+预览时识别当前桌面操作系统，使用本文件所在的绝对目录作为下文的 DIR，路径要正确引用。先确认目标存在。以下命令会打开用户请求的播放窗口。
 
-默认预览第五版 5.6 秒横屏启动动画，不启动第二个客户端。以下命令会显示播放窗口。
+- Windows 用 PowerShell 运行 `Start-Process -FilePath (Join-Path $DIR 'hello/Hello.exe') -ArgumentList '--preview' -Wait`。静音时追加第二个参数 `'--mute'`。
+- macOS 启动助手已安装时运行 `"$HOME/Library/Application Support/CodexWelcome/CodexWelcome" --preview`。静音时加 `--mute`。未装助手时可直接用 `open "$DIR/hello/Intro.mp4"`。
+- Linux 运行 `mpv --no-config --fullscreen -- "$DIR/hello/Intro.mp4"`。静音时在 `--` 前加 `--mute=yes`。
 
-```powershell
-$exe = Join-Path $dir 'hello/Hello.exe'
-$player = Start-Process -FilePath $exe -ArgumentList '--preview' -PassThru -Wait
-$player.ExitCode
-```
-
-静音预览用 `-ArgumentList '--preview','--mute'`。退出码 0 表示播完或跳过。出错时提供同目录 Intro.mp4 的链接。
-
-明确点名「竖屏对话版」时，用系统播放器打开含问答的 10.6 秒原片。用户仅想要文件时直接给出该文件的链接。如要求静音打开竖屏原片，给出文件链接并说明需通过系统播放器静音。
-
-```powershell
-Start-Process -FilePath (Join-Path $dir 'hello/Welcome-portrait.mp4')
-```
-
-## 启动和控制
-
-双击桌面「Codex · 是你呀」会在播放横屏动画时请求 Windows 激活 Codex。单击、空格或 Esc 跳过，M 切换并记住静音。系统原图标直接打开客户端。竖屏原片由系统播放器控制。认出观众是预制情节，不使用摄像头。不要强退应用、访问私人对话或模拟按键。
+点名竖屏对话版时使用 `hello/Welcome-portrait.mp4`，Windows 用 Start-Process，macOS 用 open，Linux 用 xdg-open。系统播放器自行控制音量。只需文件时给出链接。无法播放时明确告知并提供原片路径。不要读取聊天、摄像头或生成凭据。

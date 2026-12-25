@@ -1,0 +1,46 @@
+name: Desktop checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Windows build, launch gate and user install
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\Build.ps1
+          $script = '.\plugins\first-cursor\Install.ps1'
+          & $script -Action Check
+          try {
+              & $script -Action Install
+              $status = & $script -Action Status 6>&1
+              if (($status -join ' ') -notmatch 'True.*True') { throw 'Startup check failed' }
+          } finally {
+              & $script -Action Uninstall
+          }
+          if (Test-Path "$env:LOCALAPPDATA\CodexWelcome\CodexWelcome.exe") { throw 'Uninstall failed' }
+      - name: macOS native build, AVFoundation and login agent
+        if: runner.os == 'macOS'
+        run: |
+          sh install.sh
+          trap 'sh install.sh uninstall' EXIT
+          sh install.sh status | grep '^running'
+          sh install.sh uninstall
+          test ! -f "$HOME/Library/LaunchAgents/com.flintz.codex-welcome.plist"
+          trap - EXIT
+      - name: Linux XDG login, desktop detection and playback
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mpv xvfb xauth desktop-file-utils
+          xvfb-run -a sh tests/linux.sh

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-cursor",
-  "version": "6.1.0",
-  "description": "播放 Codex 开机动画《是你呀》或竖屏对话版，支持静音预览和跳过启动动画。",
+  "version": "7.0.0",
+  "description": "重播《是你呀》或打开竖屏对话原片。配套桌面助手支持 Windows、macOS 和 Linux。",
   "author": {
     "name": "flint-Z"
   },
@@ -11,7 +11,7 @@
       "interface": {
         "displayName": "Codex 启动动画 · 是你呀",
         "shortDescription": "从睡醒到认出你，笑着说欢迎回来",
-        "longDescription": "个人非官方 Windows 启动器。桌面入口播放 5.6 秒横屏动画并打开 Codex。聊天中可以静音重播或打开 10.6 秒的竖屏对话版。动画预先渲染，不使用摄像头。",
+        "longDescription": "在聊天中预览启动动画或竖屏对话原片。按 README 安装对应平台的登录助手后，用原来的 Codex 图标即可触发开场。无需密钥或摄像头。",
         "developerName": "flint-Z",
         "category": "Creativity",
         "capabilities": [
