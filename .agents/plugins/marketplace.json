@@ -1,0 +1,20 @@
+{
+  "name": "codex-welcome",
+  "interface": {
+    "displayName": "Codex Welcome · 是你呀"
+  },
+  "plugins": [
+    {
+      "name": "first-cursor",
+      "source": {
+        "source": "local",
+        "path": "./plugins/first-cursor"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity"
+    }
+  ]
+}

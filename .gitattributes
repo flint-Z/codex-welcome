@@ -1,0 +1,10 @@
+* text=auto
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.mp4 binary
+*.wav binary
+*.dat binary
+*.exe binary
+*.ico binary
+*.jpg binary
+*.png binary
